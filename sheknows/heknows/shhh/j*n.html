@@ -135,7 +135,8 @@
   tbody tr.rank-2 { background: rgba(201,211,220,0.05); }
   tbody tr.rank-3 { background: rgba(217,138,79,0.05); }
 
-  tbody td { padding: 0.7rem 1rem; border-bottom: 1px solid rgba(21,58,82,0.6); vertical-align: middle; max-width: 0; }
+  tbody td { padding: 0.7rem 1rem; border-bottom: 1px solid rgba(21,58,82,0.6); vertical-align: middle; }
+  tbody td .badge, .cell-class { white-space: nowrap; }
   tbody td:first-child { padding-left: 0.5rem; font-family: 'DM Mono', monospace; font-size: 0.75rem; color: var(--muted); width: 50px; }
 
   .rank-medal {
@@ -290,7 +291,7 @@
 
   /* ===== Login lock ===== */
   body.locked{overflow:hidden}
-  .auth-overlay{position:fixed;inset:0;background:rgba(4,16,25,.96);backdrop-filter:blur(10px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+  .auth-overlay{position:fixed;inset:0;background:rgba(4,16,25,.96);backdrop-filter:blur(10px);z-index:1000;overflow-y:auto;padding:1rem 0;display:flex;align-items:center;justify-content:center;padding:1.5rem}
   .auth-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:420px;padding:2.5rem;box-shadow:0 10px 40px rgba(0,0,0,.8);position:relative;overflow:hidden}
   .auth-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
   .auth-header{margin-bottom:2rem;text-align:center}
@@ -314,6 +315,8 @@
   .auth-overlay{background:linear-gradient(135deg,#c8102e,#1d4ed8)}
   .auth-card::before{background:linear-gradient(90deg,#ff3b4e,#3b82f6)}
   .auth-btn,.auth-btn:hover{background:linear-gradient(90deg,#c8102e,#1d4ed8);color:#fff}
+  .auth-overlay{align-items:flex-start}
+  .auth-overlay > *{margin:auto}
 </style>
 </head>
 <body class="locked">
@@ -370,7 +373,7 @@
   </div>
   <div style="display:flex;align-items:center"><div class="count-badge" id="countBadge">Locked</div><button class="lock-btn" id="lockBtn" type="button" title="Lock this report">🔒 Lock</button></div>
 </header>
-<div class="set-note" style="text-align:center;font-size:.75rem;color:var(--accent2);padding:.6rem .6rem 0">Note: Grade 11 students are included in Semester 1.</div>
+<div class="set-note" style="text-align:center;font-size:.75rem;color:var(--accent2);padding:.6rem .6rem 0">Note: Grade 11 info is incomplete.</div>
 <div class="set-switch">
   <button type="button" class="set-btn" data-set="coursework" onclick="switchSet('coursework')">Coursework</button>
   <button type="button" class="set-btn active" data-set="sem1" onclick="switchSet('sem1')">Semester 1</button>
@@ -393,7 +396,6 @@
     <option value="8">Grade 8</option>
     <option value="9">Grade 9</option>
     <option value="10">Grade 10</option>
-    <option value="11">Grade 11</option>
   </select>
 
   <select id="subjectSelect" class="ctrl-select" style="display:none;">
@@ -634,6 +636,9 @@ function medalHtml(rank) {
   return '<span style="color:var(--muted); font-family:\'DM Mono\',monospace; font-size:0.78rem;">' + rank + '</span>';
 }
 
+const isRanked = r => !(r['Class'] || '').startsWith('11 ');
+const rankedData = () => CURRENT_DATA.filter(isRanked);
+
 function render() {
   updateControlVisibility();
 
@@ -685,10 +690,12 @@ function render() {
     const matchClass = wholeSchool || !cls || r['Class'] === cls;
     const matchTrack = !track || r['Stream'] === track;
     if (!matchStatus || !matchClass || !matchTrack) return false;
+    if (wholeSchool && !isRanked(r)) return false;
     if (!q) return true;
     return r['Name'].toUpperCase().includes(q)
       || r['ID'].toUpperCase().includes(q)
-      || (r['Class'] || '').toUpperCase().includes(q);
+      || (r['Class'] || '').toUpperCase().includes(q)
+      || shortClass(r['Class'] || '').includes(q);
   });
 
   const tbody = document.getElementById('tableBody');
@@ -697,7 +704,7 @@ function render() {
   const head = document.getElementById('tableHead');
   const rankNote = document.getElementById('rankNote');
 
-  const rankingMode = !!cls || wholeSchool;
+  const rankingMode = wholeSchool || (!!cls && !cls.startsWith('11 '));
 
   if (rankingMode) {
     filtered = filtered.slice().sort((a, b) => {
@@ -839,7 +846,7 @@ function updateControlVisibility() {
 
 function studentsInGradeScope() {
   // Uses currentGrade (and currentClass if set, as a further narrow) to build the student pool
-  return CURRENT_DATA.filter(r => {
+  return rankedData().filter(r => {
     if (!r['Class']) return false;
     const gradeNum = r['Class'].split(' ')[0];
     if (currentGrade && gradeNum !== currentGrade) return false;
@@ -884,7 +891,7 @@ function renderGradeRank() {
     tbody.innerHTML = '';
     empty.style.display = 'block';
     document.getElementById('emptyMsg').textContent = 'Pick a grade above to see the ranking';
-    badge.textContent = `${CURRENT_DATA.length} students`;
+    badge.textContent = `${rankedData().length} students`;
     badge.className = 'count-badge';
     rankNote.className = 'rank-note';
     head.innerHTML = `<th>Rank</th><th>ID</th><th>Name</th><th>Class</th><th>Track</th><th>Status</th><th>Avg</th>`;
@@ -980,7 +987,7 @@ function renderSubjectRank() {
     document.getElementById('emptyMsg').textContent = currentGrade || currentClass
       ? 'Pick a subject above to see the ranking'
       : 'Pick a grade or class first, then a subject';
-    badge.textContent = `${CURRENT_DATA.length} students`;
+    badge.textContent = `${rankedData().length} students`;
     badge.className = 'count-badge';
     rankNote.className = 'rank-note';
     return;
@@ -1542,7 +1549,7 @@ function renderClassRankings() {
   empty.style.display = 'none';
 
   const byClass = {};
-  CURRENT_DATA.forEach(r => {
+  rankedData().forEach(r => {
     if (!r['Class']) return;
     if (!byClass[r['Class']]) byClass[r['Class']] = { total: 0, count: 0, graduated: 0, students: 0 };
     const c = byClass[r['Class']];
@@ -1786,6 +1793,26 @@ function startReport() {
   initCompareControls();
   render();
 }
+</script>
+<script>
+/* Short class names on screen only, e.g. 10 IBNU KHALDUN -> 10IK */
+const CLASS_CODES = { 'AL-RAZI': 'R', 'AL-FARABI': 'F', 'AL-GHAZALI': 'G', 'IBNU KHALDUN': 'IK', 'IBNU NAFIS': 'IN' };
+function shortClass(text) {
+  return text.replace(/\b(7|8|9|10|11) (AL-RAZI|AL-FARABI|AL-GHAZALI|IBNU KHALDUN|IBNU NAFIS)\b/g, (m, grade, name) => grade + CLASS_CODES[name]);
+}
+function shortenPage(root) {
+  root.querySelectorAll('option').forEach(o => { if (!o.hasAttribute('value')) o.value = o.textContent; });
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walk.nextNode())) {
+    if (node.parentNode.nodeName === 'SCRIPT') continue;
+    const s = shortClass(node.nodeValue);
+    if (s !== node.nodeValue) node.nodeValue = s;
+  }
+}
+new MutationObserver(() => shortenPage(document.body))
+  .observe(document.body, { childList: true, subtree: true, characterData: true });
+shortenPage(document.body);
 </script>
 </body>
 </html>
