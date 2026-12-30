@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Midnight around the world</title>
+<meta name="claude:search" content="A New Year’s Eve countdown for every country in the world. See who reaches midnight next, your own countdown, pick your own country for a fireworks show at its midnight and a YouTube stream search, and search all countries.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,800&display=swap">
+<style>
+:root{--bg:#f2f1ff;--fg:#1b1748;--card:#fff;--dim:#5b5785;--hot:#c4156b;--line:#d5d2f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15103a;--fg:#fdf6e3;--card:#221b57;--dim:#aca6dc;--hot:#ffc93c;--line:#3a3280;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15103a;--fg:#fdf6e3;--card:#221b57;--dim:#aca6dc;--hot:#ffc93c;--line:#3a3280;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:24px 16px}
+h1{font-size:1.1rem;font-weight:400;color:var(--dim)}
+#next{font-size:clamp(1.8rem,8vw,3.2rem);font-weight:800;line-height:1.05;margin:8px 0}
+#big{font-size:clamp(3rem,17vw,8rem);font-weight:800;color:var(--hot);font-variant-numeric:tabular-nums;line-height:1}
+#mine{margin:12px 0;color:var(--dim)}
+#yt{display:inline-block;margin:0 0 12px;color:var(--fg);font-weight:800;border:2px solid var(--hot);border-radius:99px;padding:8px 16px;text-decoration:none}
+#yt[hidden]{display:none}
+select,input{width:100%;font:inherit;padding:12px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--fg);margin:12px 0}
+ul{list-style:none;padding:0}
+li{display:flex;justify-content:space-between;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+li small{display:block;color:var(--dim)}
+li b{font-variant-numeric:tabular-nums;white-space:nowrap}
+li.done b{color:var(--hot)}
+#party{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;color:#fff;background:#12082e;animation:bg 6s linear infinite}
+#party[hidden]{display:none}
+#party h2{font-size:clamp(4rem,22vw,11rem);line-height:.9;text-shadow:0 0 24px #ff2e93,6px 6px 0 #7b2ff7;animation:pump .5s ease-in-out infinite alternate}
+#who{font-size:1.6rem;font-weight:800}
+@keyframes pump{from{transform:scale(.9) rotate(-4deg)}to{transform:scale(1.08) rotate(4deg)}}
+@keyframes bg{0%,100%{background:#12082e}33%{background:#4a0b4f}66%{background:#062f57}}
+@media(prefers-reduced-motion:reduce){#party,#party h2{animation:none}}
+canvas{z-index:6;position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+button{font:inherit;background:var(--hot);color:var(--bg);border:0;border-radius:99px;padding:8px 16px;font-weight:800}
+</style>
+</head>
+<body>
+<main>
+<h1>Next to reach 2027</h1>
+<p id="next"></p>
+<p id="big"></p>
+<label for="pick">Your country</label>
+<input id="pick" list="opts" placeholder="Type your country" autocomplete="off"><datalist id="opts"></datalist>
+<p id="mine"></p>
+<p><a id="yt" target="_blank" rel="noopener" hidden></a></p>
+<input id="q" placeholder="Search for a country" aria-label="Search for a country">
+<ul id="list"></ul>
+</main>
+<div id="party" hidden><h2>HAPPY<br>NEW<br>YEAR!</h2><p id="who"></p><button id="stop">Stop the party</button></div>
+<canvas id="c"></canvas>
+<script>
+const P='Pacific/',A='America/',E='Europe/',S='Asia/',F='Africa/';
+const groups={
+[P]:'FJ:Fiji KI:Kiritimati,Kanton,Tarawa MH:Majuro FM:Pohnpei,Chuuk NR:Nauru NZ:Auckland PW:Palau PG:Port_Moresby,Bougainville WS:Apia SB:Guadalcanal TO:Tongatapu TV:Funafuti VU:Efate',
+[A]:'AG:Antigua AR:Argentina/Buenos_Aires BS:Nassau BB:Barbados BZ:Belize BO:La_Paz BR:Noronha,Sao_Paulo,Manaus,Rio_Branco CA:St_Johns,Halifax,Toronto,Winnipeg,Edmonton,Vancouver CL:Santiago CO:Bogota CR:Costa_Rica CU:Havana DM:Dominica DO:Santo_Domingo EC:Guayaquil SV:El_Salvador GD:Grenada GT:Guatemala GY:Guyana HT:Port-au-Prince HN:Tegucigalpa JM:Jamaica MX:Cancun,Mexico_City,Hermosillo,Tijuana NI:Managua PA:Panama PY:Asuncion PE:Lima KN:St_Kitts LC:St_Lucia VC:St_Vincent SR:Paramaribo TT:Port_of_Spain UY:Montevideo VE:Caracas',
+[E]:'AL:Tirane AD:Andorra AT:Vienna BY:Minsk BE:Brussels BA:Sarajevo BG:Sofia HR:Zagreb CZ:Prague DK:Copenhagen EE:Tallinn FI:Helsinki FR:Paris DE:Berlin GR:Athens HU:Budapest IS:/Atlantic/Reykjavik IE:Dublin IT:Rome XK:Belgrade LV:Riga LI:Vaduz LT:Vilnius LU:Luxembourg MT:Malta MD:Chisinau MC:Monaco ME:Podgorica NL:Amsterdam MK:Skopje NO:Oslo PL:Warsaw PT:Lisbon,/Atlantic/Azores RO:Bucharest RU:/Asia/Kamchatka,/Asia/Vladivostok,/Asia/Yakutsk,/Asia/Irkutsk,/Asia/Krasnoyarsk,/Asia/Omsk,/Asia/Yekaterinburg,Samara,Moscow,Kaliningrad SM:San_Marino RS:Belgrade SK:Bratislava SI:Ljubljana ES:Madrid,/Atlantic/Canary SE:Stockholm CH:Zurich UA:Kiev GB:London VA:Vatican',
+[S]:'AF:Kabul AM:Yerevan AZ:Baku BH:Bahrain BD:Dhaka BT:Thimphu BN:Brunei KH:Phnom_Penh CN:Shanghai CY:Nicosia GE:Tbilisi IN:Kolkata ID:Jayapura,Makassar,Jakarta IR:Tehran IQ:Baghdad IL:Jerusalem JP:Tokyo JO:Amman KZ:Almaty KW:Kuwait KG:Bishkek LA:Vientiane LB:Beirut MY:Kuala_Lumpur MV:/Indian/Maldives MN:Ulaanbaatar,Hovd MM:Rangoon NP:Kathmandu KP:Pyongyang OM:Muscat PK:Karachi PS:Gaza PH:Manila QA:Qatar SA:Riyadh SG:Singapore KR:Seoul LK:Colombo SY:Damascus TW:Taipei TJ:Dushanbe TH:Bangkok TL:Dili TR:/Europe/Istanbul TM:Ashgabat AE:Dubai UZ:Tashkent VN:Ho_Chi_Minh YE:Aden',
+[F]:'DZ:Algiers AO:Luanda BJ:Porto-Novo BW:Gaborone BF:Ouagadougou BI:Bujumbura CV:/Atlantic/Cape_Verde CM:Douala CF:Bangui TD:Ndjamena KM:/Indian/Comoro CG:Brazzaville CD:Lubumbashi,Kinshasa CI:Abidjan DJ:Djibouti EG:Cairo GQ:Malabo ER:Asmara SZ:Mbabane ET:Addis_Ababa GA:Libreville GM:Banjul GH:Accra GN:Conakry GW:Bissau KE:Nairobi LS:Maseru LR:Monrovia LY:Tripoli MG:/Indian/Antananarivo MW:Blantyre ML:Bamako MR:Nouakchott MU:/Indian/Mauritius MA:Casablanca MZ:Maputo NA:Windhoek NE:Niamey NG:Lagos RW:Kigali ST:Sao_Tome SN:Dakar SC:/Indian/Mahe SL:Freetown SO:Mogadishu ZA:Johannesburg SS:Juba SD:Khartoum TZ:Dar_es_Salaam TG:Lome TN:Tunis UG:Kampala ZM:Lusaka ZW:Harare',
+'Australia/':'AU:Sydney,Adelaide,Brisbane,Darwin,Eucla,Perth',
+'US':'US:America/New_York,America/Chicago,America/Denver,America/Phoenix,America/Los_Angeles,America/Anchorage,Pacific/Honolulu'};
+
+const NY=Date.UTC(2027,0,1);
+function midnight(tz){
+  const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'});
+  let t=NY;
+  for(let i=0;i<3;i++){
+    const p={};f.formatToParts(t).forEach(x=>p[x.type]=+x.value);
+    t+=NY-Date.UTC(p.year,p.month-1,p.day,p.hour%24,p.minute,p.second);
+  }
+  return t;
+}
+const names=new Intl.DisplayNames(['en'],{type:'region'});
+const all=[];
+for(const[pre,str]of Object.entries(groups))for(const item of str.split(' ')){
+  const[code,cities]=item.split(':');
+  const zones=cities.split(',').map(c=>{
+    const tz=pre==='US'?c:c[0]==='/'?c.slice(1):pre+c;
+    try{return{city:tz.split('/').pop().replace(/_/g,' '),at:midnight(tz)}}catch(e){return null}
+  }).filter(Boolean).sort((a,b)=>a.at-b.at);
+  if(zones.length)all.push({name:names.of(code),flag:String.fromCodePoint(...[...code].map(c=>127397+c.charCodeAt())),zones});
+}
+const fmt=ms=>{const s=Math.ceil(ms/1000),d=Math.floor(s/86400);return(d?d+'d ':'')+[s/3600%24,s/60%60,s%60].map(n=>String(Math.floor(n)).padStart(2,'0')).join(':')};
+const $=id=>document.getElementById(id);
+let last;
+function draw(){
+  const now=Date.now(),q=$('q').value.toLowerCase();
+  const rows=all.map(c=>({c,z:c.zones.find(z=>z.at>now)})).sort((a,b)=>(a.z?a.z.at:Infinity)-(b.z?b.z.at:Infinity)||a.c.name.localeCompare(b.c.name));
+  const up=rows.find(r=>r.z),at=up&&up.z.at;
+  if(up){
+    const same=rows.filter(r=>r.z&&r.z.at===at);
+    $('next').textContent=same.slice(0,4).map(r=>r.c.flag+' '+r.c.name).join(', ')+(same.length>4?` and ${same.length-4} more`:'');
+    $('big').textContent=fmt(at-now);
+  }else{$('next').textContent='Every country has reached 2027';$('big').textContent='🎆'}
+  const sel=find($('pick').value);
+  const mine=(sel?sel.at:+new Date(2027,0,1))-now;
+  $('mine').textContent=mine>0?(sel?'Midnight in '+sel.label+' is in ':'Your midnight is in ')+fmt(mine):'Happy New Year'+(sel?', '+sel.label:'')+'!';
+  if(prev>0&&mine<=0)show();
+  prev=mine;
+  const yt=$('yt');yt.hidden=!sel;
+  if(sel){yt.href='https://www.youtube.com/results?search_query='+encodeURIComponent('New Year 2027 fireworks live '+sel.label);yt.textContent=(mine>0?'Find the live stream':'Watch the replay')+' on YouTube'}
+  if(last&&at!==last)party();
+  last=at;
+  $('list').innerHTML=rows.filter(r=>r.c.name.toLowerCase().includes(q)).map(({c,z})=>
+    `<li class="${z?'':'done'}"><span>${c.flag} ${c.name}<small>${z?(c.zones.length>1?'Next: '+z.city:''):''}</small></span><b>${z?fmt(z.at-now):'Happy 2027'}</b></li>`).join('')||'<li>No country matches. Check the spelling.</li>';
+}
+const cv=$('c'),x=cv.getContext('2d');let bits=[],run=false;
+function party(mad){
+  if(cv.width!==innerWidth||cv.height!==innerHeight){cv.width=innerWidth;cv.height=innerHeight}
+  const hue=()=>`hsl(${Math.random()*360} 100% 62%)`;
+  for(let k=0;k<(mad?4:3);k++){
+    const px=Math.random()*cv.width,py=Math.random()*cv.height*.7,col=hue();
+    for(let i=0;i<(mad?90:50);i++){const a=Math.random()*7,v=Math.random()*(mad?9:5);bits.push({x:px,y:py,dx:Math.cos(a)*v,dy:Math.sin(a)*v,l:80,col,w:4,h:4})}
+  }
+  if(mad)for(let i=0;i<50;i++)bits.push({x:Math.random()*cv.width,y:-20,dx:Math.random()*4-2,dy:Math.random()*3,l:160,col:hue(),w:8,h:14});
+  if(!run){run=true;anim()}
+}
+function anim(){
+  x.clearRect(0,0,cv.width,cv.height);
+  bits=bits.filter(b=>--b.l>0);
+  for(const b of bits){b.x+=b.dx;b.y+=b.dy;b.dy+=.05;x.globalAlpha=Math.min(1,b.l/80);x.fillStyle=b.col;x.fillRect(b.x,b.y,b.w*(b.h>4?Math.abs(Math.cos(b.l/6)):1),b.h)}
+  if(bits.length)requestAnimationFrame(anim);else run=false;
+}
+let prev,timer,audio;
+function unlock(){try{audio=audio||new AudioContext();audio.resume()}catch(e){}}
+function bang(){
+  if(!audio)return;
+  const len=audio.sampleRate*.7,buf=audio.createBuffer(1,len,audio.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+  const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain();
+  src.buffer=buf;f.frequency.value=500+Math.random()*2500;g.gain.value=.35;
+  src.connect(f).connect(g).connect(audio.destination);src.start();
+}
+function horn(){
+  if(!audio)return;
+  [523,659,784,1047,784,1047].forEach((hz,i)=>{
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.16;
+    o.type='sawtooth';o.frequency.value=hz;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);
+    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.3);
+  });
+}
+function stop(){clearInterval(timer);bits=[];$('party').hidden=true}
+function show(){
+  stop();let n=0;
+  const s=find($('pick').value);
+  $('who').textContent=s?s.flag+' '+s.label+' 🎉':'🎉🥳🎉';
+  $('party').hidden=false;horn();party(true);
+  timer=setInterval(()=>{party(true);bang();if(++n%8===0)horn();if(n>150)clearInterval(timer)},400);
+}
+function find(v){
+  v=v.trim().toLowerCase();
+  v={usa:'united states',us:'united states',america:'united states',uk:'united kingdom',england:'united kingdom',scotland:'united kingdom',wales:'united kingdom',uae:'united arab emirates'}[v]||v;
+  if(!v)return;
+  const keys=Object.keys(choices);
+  const k=keys.find(k=>k.toLowerCase()===v)||keys.find(k=>k.toLowerCase().startsWith(v+' ('));
+  return choices[k];
+}
+const choices={};
+[...all].sort((a,b)=>a.name.localeCompare(b.name)).forEach(c=>c.zones.forEach(z=>{
+  const label=c.name+(c.zones.length>1?' ('+z.city+')':'');
+  choices[label]={label,at:z.at,flag:c.flag};
+  $('opts').appendChild(new Option(label));
+}));
+try{$('pick').value=localStorage.getItem('nyePick')||''}catch(e){}
+$('pick').oninput=()=>{
+  unlock();
+  try{localStorage.setItem('nyePick',$('pick').value)}catch(e){}
+  prev=undefined;stop();draw();
+};
+$('stop').onclick=stop;
+addEventListener('pointerdown',unlock);
+$('q').oninput=draw;
+draw();setInterval(draw,1000);
+</script>
+</body>
+</html>
